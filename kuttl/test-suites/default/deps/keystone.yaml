@@ -1,0 +1,54 @@
+apiVersion: core.openstack.org/v1beta1
+kind: OpenStackControlPlane
+metadata:
+  name: openstack
+spec:
+  galera:
+    templates:
+      db-keystone:
+        storageRequest: 500M
+        secret: osp-secret
+        replicas: 1
+
+  rabbitmq:
+    templates:
+      rabbit-keystone:
+        resources:
+          limits:
+            cpu: "2"
+            memory: 2Gi
+          requests:
+            cpu: "0"
+            memory: "0"
+        override:
+          service:
+            metadata:
+              annotations:
+                metallb.universe.tf/address-pool: internalapi
+                metallb.universe.tf/loadBalancerIPs: 172.17.0.87
+            spec:
+              type: LoadBalancer
+
+  memcached:
+    templates:
+      memcached-keystone:
+        replicas: 1
+
+  keystone:
+    apiOverride:
+      route: {}
+    template:
+      databaseInstance: db-keystone
+      memcachedInstance: memcached-keystone
+      rabbitMqClusterName: rabbit-keystone
+      secret: osp-secret
+      override:
+        service:
+          internal:
+            metadata:
+              annotations:
+                metallb.universe.tf/address-pool: internalapi
+                metallb.universe.tf/allow-shared-ip: internalapi
+                metallb.universe.tf/loadBalancerIPs: 172.17.0.80
+            spec:
+              type: LoadBalancer

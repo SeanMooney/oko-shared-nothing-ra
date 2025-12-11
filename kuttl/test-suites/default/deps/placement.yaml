@@ -1,0 +1,28 @@
+apiVersion: core.openstack.org/v1beta1
+kind: OpenStackControlPlane
+metadata:
+  name: openstack
+spec:
+  galera:
+    templates:
+      db-placement:
+        storageRequest: 500M
+        secret: osp-secret
+        replicas: 1
+
+  placement:
+    apiOverride:
+      route: {}
+    template:
+      databaseInstance: db-placement
+      override:
+        service:
+          internal:
+            metadata:
+              annotations:
+                metallb.universe.tf/address-pool: internalapi
+                metallb.universe.tf/allow-shared-ip: internalapi
+                metallb.universe.tf/loadBalancerIPs: 172.17.0.80
+            spec:
+              type: LoadBalancer
+      secret: osp-secret

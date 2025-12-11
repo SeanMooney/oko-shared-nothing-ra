@@ -1,0 +1,28 @@
+apiVersion: core.openstack.org/v1beta1
+kind: OpenStackControlPlane
+metadata:
+  name: openstack
+spec:
+  storageClass: crc-csi-hostpath-provisioner
+  galera:
+    enabled: true
+  rabbitmq:
+    enabled: true
+  memcached:
+    enabled: true
+  nova:
+    enabled: true
+  placement:
+    enabled: true
+  neutron:
+    enabled: true
+  keystone:
+    enabled: true
+  cinder:
+    enabled: true
+  glance:
+    enabled: true
+  ovn:
+    enabled: true
+  telemetry:
+    enabled: false
