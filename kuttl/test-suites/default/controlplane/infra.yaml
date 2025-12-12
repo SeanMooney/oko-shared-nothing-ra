@@ -24,5 +24,7 @@ spec:
     enabled: true
   ovn:
     enabled: true
+  swift:
+    enabled: true
   telemetry:
     enabled: false

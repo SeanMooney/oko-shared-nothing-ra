@@ -1,0 +1,12 @@
+# Assert that the Tempest CR and pod have been deleted
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 120
+commands:
+  # Verify the Tempest CR no longer exists
+  - script: |
+      ! oc get tempest tempest-tests-tempest -n shared-nothing-ra-default 2>/dev/null
+  # Verify the Tempest pod no longer exists
+  - script: |
+      ! oc get pod tempest-tests-tempest -n shared-nothing-ra-default 2>/dev/null
+

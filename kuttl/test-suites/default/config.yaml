@@ -3,12 +3,13 @@ kind: TestSuite
 reportFormat: JSON
 reportName: kuttl-default-results
 namespace: shared-nothing-ra-default
-# we could set this lower, but the initial image pull can take a while
+# Dataplane provisioning can take longer than control plane
+# Set timeout high enough to accommodate both
 timeout: 300
 parallel: 1
 skipDelete: true
 testDirs:
-  - kuttl/test-suites/default/
+  - kuttl/test-suites/default
 suppress:
   - events
 artifactsDir: kuttl/test-suites/default/output

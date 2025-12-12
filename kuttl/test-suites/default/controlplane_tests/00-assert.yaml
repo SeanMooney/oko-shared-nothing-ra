@@ -1,0 +1,17 @@
+# Assert OpenStackControlPlane reaches Ready status
+# This validates that all control plane services have been successfully deployed
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 100
+commands:
+  # Check OpenStackControlPlane is Ready
+  - script: |
+      STATUS=$(oc get openstackcontrolplane openstack -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  # Check NetConfig exists (no status.conditions on this resource type)
+  - script: |
+      oc get netconfig netconfig -n shared-nothing-ra-default -o name
+  # Check DNSMasq is Ready
+  - script: |
+      STATUS=$(oc get dnsmasq dns -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]

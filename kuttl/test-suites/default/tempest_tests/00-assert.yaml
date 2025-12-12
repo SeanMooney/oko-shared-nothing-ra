@@ -1,0 +1,19 @@
+# Assert that the test instance was created successfully
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 300
+commands:
+  # Verify the test_0 instance exists and is ACTIVE
+  - script: |
+      STATUS=$(oc exec -n shared-nothing-ra-default openstackclient -- openstack server show test_0 -f value -c status)
+      [ "$STATUS" = "ACTIVE" ]
+  # Verify the cirros image was created
+  - script: |
+      oc exec -n shared-nothing-ra-default openstackclient -- openstack image show cirros -f value -c status | grep -q active
+  # Verify the m1.small flavor exists
+  - script: |
+      oc exec -n shared-nothing-ra-default openstackclient -- openstack flavor show m1.small -f value -c name | grep -q m1.small
+  # Verify the private network exists
+  - script: |
+      oc exec -n shared-nothing-ra-default openstackclient -- openstack network show private -f value -c status | grep -q ACTIVE
+

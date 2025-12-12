@@ -1,0 +1,10 @@
+# Kuttl test output directory
+kuttl/test-suites/*/output/
+
+# Backup directory
+bakup/
+
+# Kubeconfig file
+kubeconfig
+
+.vscode

@@ -1,0 +1,19 @@
+# Step 1: Delete the test instance and associated floating IP before running Tempest
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # Get the floating IP associated with test_0 and delete it, then delete the instance
+  - script: |
+      oc exec -n shared-nothing-ra-default openstackclient -- /bin/bash -c '
+        # Get floating IP attached to test_0 if any
+        FIP=$(openstack floating ip list -f value -c ID)
+        
+        # Delete the instance
+        openstack server delete test_0 --wait || true
+        
+        # Delete the floating IP if found
+        if [ -n "$FIP" ]; then
+          openstack floating ip delete "$FIP" || true
+        fi
+      '
+

@@ -1,0 +1,5 @@
+# Step 0: No-op to trigger assertions against existing control plane
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - command: "true"

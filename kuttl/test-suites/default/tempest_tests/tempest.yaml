@@ -1,0 +1,49 @@
+apiVersion: test.openstack.org/v1beta1
+kind: Tempest
+metadata:
+  name: tempest-tests-tempest
+  namespace: shared-nothing-ra-default
+spec:
+  containerImage: quay.io/podified-antelope-centos9/openstack-tempest-all:current-podified
+  debug: false
+  parallel: false
+  privileged: true
+  rerunFailedTests: false
+  rerunOverrideStatus: false
+  storageClass: crc-csi-hostpath-provisioner
+  resources:
+    limits:
+      cpu: 8000m
+      memory: 4Gi
+    requests:
+      cpu: 0
+      memory: 0
+  tempestRun:
+    concurrency: 4
+    excludeList: |
+      tempest.scenario.test_network_basic_ops.TestNetworkBasicOps.test_mtu_sized_frames
+    externalPlugin: []
+    includeList: |
+      ^tempest.*\[.*\bsmoke\b.*\]
+    parallel: true
+    serial: false
+    smoke: false
+  tempestconfRun:
+    overrides: |-
+      validation.run_validation true
+      identity.v3_endpoint_type public
+      service_available.cinder false
+      compute-feature-enabled.vnc_console true
+      compute-feature-enabled.stable_rescue true
+      compute-feature-enabled.hostname_fqdn_sanitization true
+      compute-feature-enabled.live_migration true
+      compute-feature-enabled.live_migrate_back_and_forth true
+      compute-feature-enabled.block_migration_for_live_migration true
+      compute-feature-enabled.ide_bus false
+      validation.image_ssh_user cirros
+      validation.image_ssh_password cubswin:)
+      validation.image_alt_ssh_user cirros
+      validation.image_alt_ssh_password cubswin:)
+      validation.allowed_network_downtime 10
+      network.floating_network_name public
+      

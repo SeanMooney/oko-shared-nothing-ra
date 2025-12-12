@@ -1,0 +1,26 @@
+# DNS configuration for dataplane DNSData processing
+# The DNS service handles DNSData CRs created by OpenStackDataPlaneNodeSet
+apiVersion: core.openstack.org/v1beta1
+kind: OpenStackControlPlane
+metadata:
+  name: openstack
+spec:
+  dns:
+    enabled: true
+    template:
+      dnsDataLabelSelectorValue: dnsdata
+      options:
+      - key: server
+        values:
+        - 192.168.122.1
+      override:
+        service:
+          metadata:
+            annotations:
+              metallb.universe.tf/address-pool: ctlplane
+              metallb.universe.tf/allow-shared-ip: ctlplane
+              metallb.universe.tf/loadBalancerIPs: 192.168.122.80
+          spec:
+            type: LoadBalancer
+      replicas: 1
+

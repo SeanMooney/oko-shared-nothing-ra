@@ -155,34 +155,64 @@ OPERATOR_SDK = $(shell which operator-sdk)
 endif
 endif
 
+##@ Kuttl Testing - Shared-Nothing Reference Architecture
+
 KUTTL_SUITE ?= default
 KUTTL_NAMESPACE ?= shared-nothing-ra-$(KUTTL_SUITE)
 KUTTL_SUITE_DIR ?= kuttl/test-suites/$(KUTTL_SUITE)
 
+# Timeout settings
+CONTROLPLANE_TIMEOUT ?= 300s
+DATAPLANE_TIMEOUT ?= 600s
+
+.PHONY: kuttl-controlplane-deploy
+kuttl-controlplane-deploy: ## Deploy the control plane only
+	oc apply -k $(KUTTL_SUITE_DIR)/controlplane/ --timeout=120s
+	oc wait -n $(KUTTL_NAMESPACE) openstackcontrolplane openstack --for condition=Ready --timeout=$(CONTROLPLANE_TIMEOUT)
+
+.PHONY: kuttl-dataplane-deploy
+kuttl-dataplane-deploy: ## Deploy the data plane only (requires control plane to be ready)
+	oc apply -k $(KUTTL_SUITE_DIR)/dataplane/ --timeout=120s
+	oc wait -n $(KUTTL_NAMESPACE) openstackdataplanedeployment edpm-deployment --for condition=Ready --timeout=$(DATAPLANE_TIMEOUT)
+	# Map compute nodes to Nova cells - required for tempest/instance scheduling
+	oc rsh -n $(KUTTL_NAMESPACE) nova-cell0-conductor-0 nova-manage cell_v2 discover_hosts --verbose
+
 .PHONY: kuttl-test-prep
-kuttl-test-prep:
-	oc apply -k $(KUTTL_SUITE_DIR)/deps/ --timeout=120s
-	oc wait -n $(KUTTL_NAMESPACE) openstackcontrolplane openstack --for condition=Ready --timeout=300s
+kuttl-test-prep: kuttl-controlplane-deploy kuttl-dataplane-deploy ## Deploy both control plane and data plane
+
+.PHONY: kuttl-controlplane-test
+kuttl-controlplane-test: ## Run control plane kuttl tests only
+	oc kuttl test --v 1 --start-kind=false --config $(KUTTL_SUITE_DIR)/config.yaml --test controlplane_tests
+
+.PHONY: kuttl-dataplane-test
+kuttl-dataplane-test: ## Run data plane kuttl tests only
+	oc kuttl test --v 1 --start-kind=false --config $(KUTTL_SUITE_DIR)/config.yaml --test dataplane_tests
+
+.PHONY: kuttl-tempest-test
+kuttl-tempest-test: ## Run tempest kuttl tests only
+	oc kuttl test --v 1 --start-kind=false --config $(KUTTL_SUITE_DIR)/config.yaml --test tempest_tests
 
 .PHONY: kuttl-test-run
-kuttl-test-run:
+kuttl-test-run: ## Run all kuttl tests
 	oc kuttl test --v 1 --start-kind=false --config $(KUTTL_SUITE_DIR)/config.yaml
 
 .PHONY: kuttl-test
-kuttl-test: kuttl-test-prep kuttl-test-run
+kuttl-test: kuttl-test-prep kuttl-test-run ## Deploy and run all tests
 
 .PHONY: kuttl-test-cleanup
-kuttl-test-cleanup:
+kuttl-test-cleanup: ## Clean up kuttl test resources
 	# only cleanup if the $(KUTTL_NAMESPACE) exists
 	$(eval namespace_exists=$(shell oc get namespace $(KUTTL_NAMESPACE) --ignore-not-found -o name))
 	# We need to order the deletion. Simply deleting the namespace will
 	# result in errors in mariadb- and keystone-operator and then
 	# finalizer removal get stuck blocking the namespace deletion.
 	if [ "${namespace_exists}" != "" ]; then \
-		oc delete --wait=true --all=true -n $(KUTTL_NAMESPACE) --timeout=120s Watcher; \
+		oc delete --wait=true --all=true -n $(KUTTL_NAMESPACE) --timeout=120s OpenStackDataPlaneDeployment || true; \
+		oc delete --wait=true --all=true -n $(KUTTL_NAMESPACE) --timeout=120s OpenStackDataPlaneNodeSet || true; \
+		oc delete --wait=true --all=true -n $(KUTTL_NAMESPACE) --timeout=120s Watcher || true; \
 		oc delete --wait=true --all=true -n $(KUTTL_NAMESPACE) --timeout=120s OpenStackControlPlane; \
 		oc delete --wait=true namespace $(KUTTL_NAMESPACE); \
 		oc get pv |grep "Released.*crc-csi-hostpath-provisioner"|awk '{print $$1}'|xargs -I {} oc delete pv {} ;\
 	else \
-		echo "Namespce already cleaned up. Nothing to do"; \
+		echo "Namespace already cleaned up. Nothing to do"; \
 	fi

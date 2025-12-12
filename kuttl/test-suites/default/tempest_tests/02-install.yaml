@@ -1,0 +1,8 @@
+# Step 2: Apply the Tempest resource to run smoke tests
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # Apply the tempest.yaml to create the Tempest test resource
+  - script: |
+      oc apply -n shared-nothing-ra-default -f tempest.yaml
+

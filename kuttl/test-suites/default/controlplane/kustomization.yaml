@@ -22,6 +22,7 @@ secretGenerator:
   - NovaCell0DatabasePassword=password
   - NovaCell1DatabasePassword=password
   - CinderPassword=password
+  - SwiftPassword=password
   - MetadataSecret=42
   name: osp-secret
 generatorOptions:
@@ -31,6 +32,7 @@ generatorOptions:
 
 resources:
 - namespace.yaml
+- netconfig.yaml
 - infra.yaml
 - netattach
 
@@ -43,6 +45,7 @@ patches:
     spec:
       secret: osp-secret
 - path: infra.yaml
+- path: dns.yaml
 - path: keystone.yaml
 - path: glance.yaml
 - path: nova.yaml
@@ -50,3 +53,4 @@ patches:
 - path: placement.yaml
 - path: cinder.yaml
 - path: ovn.yaml
+- path: swift.yaml

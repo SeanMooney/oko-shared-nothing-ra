@@ -1,0 +1,13 @@
+# Assert OpenStackDataPlaneDeployment reaches Ready status
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 100
+commands:
+  # Check OpenStackDataPlaneDeployment is Ready
+  - script: |
+      STATUS=$(oc get openstackdataplanedeployment edpm-deployment -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  # Check OpenStackDataPlaneNodeSet is Ready
+  - script: |
+      STATUS=$(oc get openstackdataplanenodeset openstack-edpm-ipam -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]

@@ -1,0 +1,12 @@
+# Step 0: Copy and run edpm-deploy-instance.sh to create OpenStack resources
+# This creates: cirros image, m1.small flavor, networks, router, security group, and test instance
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # Copy the edpm-deploy-instance.sh script to the openstackclient pod
+  - script: |
+      oc cp edpm-deploy-instance.sh shared-nothing-ra-default/openstackclient:/tmp/edpm-deploy-instance.sh
+  # Make the script executable and run it
+  - script: |
+      oc exec -n shared-nothing-ra-default openstackclient -- /bin/bash -c "chmod +x /tmp/edpm-deploy-instance.sh && /tmp/edpm-deploy-instance.sh"
+

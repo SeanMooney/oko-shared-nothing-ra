@@ -1,0 +1,5 @@
+# Step 1: No-op to trigger shared-nothing architecture assertions
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - command: "true"

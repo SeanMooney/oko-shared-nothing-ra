@@ -1,0 +1,31 @@
+# Assert that Tempest tests completed successfully
+# Tempest smoke tests can take 10-30+ minutes, set timeout accordingly
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 2400
+commands:
+  # Wait for Tempest pod to complete and verify success
+  # The Tempest CR creates a pod named tempest-tests-tempest
+  - script: |
+      # Wait for the pod to exist and complete
+      while true; do
+        POD_PHASE=$(oc get pod tempest-tests-tempest -n shared-nothing-ra-default -o jsonpath='{.status.phase}' 2>/dev/null || echo "")
+        
+        if [ "$POD_PHASE" = "Succeeded" ]; then
+          echo "Tempest pod completed successfully"
+          exit 0
+        fi
+        
+        if [ "$POD_PHASE" = "Failed" ]; then
+          echo "Tempest pod failed"
+          exit 1
+        fi
+        
+        echo "Waiting for Tempest pod to complete... (current phase: $POD_PHASE)"
+        sleep 30
+      done
+  # Verify the Tempest pod completed with exit code 0
+  - script: |
+      EXIT_CODE=$(oc get pod tempest-tests-tempest -n shared-nothing-ra-default -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')
+      [ "$EXIT_CODE" = "0" ]
+

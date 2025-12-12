@@ -1,0 +1,8 @@
+# Step 3: Clean up the Tempest CR and associated pod
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # Delete the Tempest CR which will clean up the pod
+  - script: |
+      oc delete tempest tempest-tests-tempest -n shared-nothing-ra-default --wait=true --timeout=120s || true
+

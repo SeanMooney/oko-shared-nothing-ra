@@ -1,0 +1,9 @@
+# Assert that the test instance has been deleted
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 120
+commands:
+  # Verify the test_0 instance no longer exists (command should fail)
+  - script: |
+      ! oc exec -n shared-nothing-ra-default openstackclient -- openstack server show test_0 2>/dev/null
+

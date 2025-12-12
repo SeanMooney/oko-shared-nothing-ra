@@ -1,0 +1,83 @@
+# Assert Shared-Nothing Architecture: Per-Service Infrastructure Instances
+# 
+# This test validates the shared-nothing architecture by verifying that each
+# OpenStack service has its own dedicated database, message queue, and cache.
+#
+# References:
+# - ANSSI SecNumCloud R32: "Ne pas mutualiser les services de bases de données"
+# - ANSSI SecNumCloud R33: "Ne pas mutualiser les services de caches"
+# - CERN TechBlog: https://techblog.web.cern.ch/techblog/post/10-years-of-openstack-at-cern-part-2/
+#   "No database clusters; No RabbitMQ clusters" - CERN's architecture foundation after scaling lessons
+# - Mirantis Shared-Nothing: https://www.mirantis.com/blog/scaling-openstack-shared-nothing-architecture/
+
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 100
+commands:
+  # Galera Database Instances - One per service (ANSSI R32 compliance)
+  - script: |
+      STATUS=$(oc get galera db-keystone -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get galera db-glance -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get galera db-nova-cell0 -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get galera db-nova-cell1 -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get galera db-neutron -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get galera db-cinder -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get galera db-placement -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  
+  # RabbitMQ Instances - Per-service message queues (ANSSI R34/R47 compliance)
+  - script: |
+      STATUS=$(oc get rabbitmqcluster rabbit-keystone -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="AllReplicasReady")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get rabbitmqcluster rabbit-nova-cell0 -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="AllReplicasReady")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get rabbitmqcluster rabbit-nova-cell1 -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="AllReplicasReady")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get rabbitmqcluster rabbit-neutron -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="AllReplicasReady")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get rabbitmqcluster rabbit-cinder -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="AllReplicasReady")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get rabbitmqcluster rabbit-swift -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="AllReplicasReady")].status}')
+      [ "$STATUS" = "True" ]
+  
+  # Memcached Instances - Per-service caching (ANSSI R33 compliance)
+  - script: |
+      STATUS=$(oc get memcached memcached-keystone -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get memcached memcached-nova -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get memcached memcached-glance -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get memcached memcached-neutron -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get memcached memcached-cinder -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  - script: |
+      STATUS=$(oc get memcached memcached-swift -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
+  
+  # Swift Service - Object Storage (Glance backend)
+  - script: |
+      STATUS=$(oc get swift swift -n shared-nothing-ra-default -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+      [ "$STATUS" = "True" ]
