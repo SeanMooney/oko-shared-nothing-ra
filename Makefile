@@ -216,3 +216,20 @@ kuttl-test-cleanup: ## Clean up kuttl test resources
 	else \
 		echo "Namespace already cleaned up. Nothing to do"; \
 	fi
+
+##@ Examples Generation
+
+EXAMPLES_DIR ?= examples
+
+.PHONY: generate-examples
+generate-examples: kustomize generate-controlplane-example generate-dataplane-example ## Generate all example manifests
+
+.PHONY: generate-controlplane-example
+generate-controlplane-example: kustomize ## Generate control plane example manifest
+	mkdir -p $(EXAMPLES_DIR)
+	$(KUSTOMIZE) build $(KUTTL_SUITE_DIR)/controlplane > $(EXAMPLES_DIR)/controlplane.yaml
+
+.PHONY: generate-dataplane-example
+generate-dataplane-example: kustomize ## Generate dataplane example manifest
+	mkdir -p $(EXAMPLES_DIR)
+	$(KUSTOMIZE) build $(KUTTL_SUITE_DIR)/dataplane > $(EXAMPLES_DIR)/dataplane.yaml
